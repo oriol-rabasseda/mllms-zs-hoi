@@ -4,5 +4,18 @@ src/evaluations/hico/results
 src/evaluations/hico_det/results
 src/evaluations/v-coco/results
 
-src/__pycache__
-src/models/__pycache__
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.venv/
+venv/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store

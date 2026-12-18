@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Benchmarking Multimodal Large Language Models for Zero-Shot Human–Object Interaction</title>
+<meta name="description" content="Project page for “Benchmarking Multimodal Large Language Models for Zero-Shot Human–Object Interaction” (Image and Vision Computing, 2026): a zero-shot benchmark of MLLMs for HOI recognition and detection on HICO, HICO-DET and V-COCO.">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Benchmarking Multimodal Large Language Models for Zero-Shot Human–Object Interaction">
+<meta property="og:description" content="A zero-shot benchmark of MLLMs for human–object interaction: a prompting taxonomy, yes/no logit scoring, and two visual prompting strategies. 53.50 mAP on HICO, 23.69 mAP on HICO-DET.">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='16' height='26' fill='none' stroke='%232453cf' stroke-width='3'/%3E%3Crect x='13' y='10' width='16' height='12' fill='none' stroke='%23c93a2b' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/archivo@5.3.1/wdth.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/newsreader@5.3.1/opsz.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/newsreader@5.3.1/opsz-italic.css">
+<style>
+/* Colors come from the paper's own figures: blue marks the person, red the object.
+   On this page blue also marks our results and gains over a baseline; red marks losses.
+   Figures are loaded from the figures/ folder next to this file. */
+:root{
+  --paper:#ffffff;
+  --ink:#1a2233;
+  --graphite:#586174;
+  --hairline:#dde2ea;
+  --wash:#f4f6f9;
+  --person:#2453cf;
+  --person-deep:#1a3fa6;
+  --person-wash:#ecf1fd;
+  --object:#c93a2b;
+  --bar:#a3abb8;
+  --display:"Archivo Variable","Archivo","Helvetica Neue",Arial,sans-serif;
+  --text:"Newsreader Variable","Newsreader",Georgia,"Times New Roman",serif;
+  --code:ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace;
+  --measure:66ch;
+  --side:172px;
+  --gap:48px;
+  --pad:28px;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{color-scheme:light;-webkit-text-size-adjust:100%;scroll-padding-top:24px}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--text);font-size:1.125rem;line-height:1.62;font-optical-sizing:auto;text-rendering:optimizeLegibility}
+a{color:var(--person);text-decoration-thickness:1px;text-underline-offset:.18em}
+a:hover{color:var(--person-deep);text-decoration-thickness:2px}
+:focus-visible{outline:2px solid var(--person);outline-offset:3px}
+p{text-wrap:pretty}
+img{max-width:100%}
+.nw{white-space:nowrap}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* ---------- Hero ---------- */
+.hero{max-width:1120px;margin:0 auto;padding:76px var(--pad) 0}
+.title{font-family:var(--display);font-stretch:72%;font-weight:720;font-size:clamp(2.25rem,1.1rem + 3.9vw,3.875rem);line-height:1.02;letter-spacing:-.004em;margin:0 0 30px;max-width:16.5em;text-wrap:balance}
+.authors{font-family:var(--display);font-stretch:94%;font-weight:520;font-size:1.1875rem;line-height:1.45;margin:0 0 6px}
+.author{white-space:nowrap}
+.authors a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--hairline);text-decoration-thickness:2px;text-underline-offset:.24em}
+.authors a:hover{text-decoration-color:var(--person)}
+.authors sup,.affils sup{font-size:.62em;font-weight:620;line-height:0;margin-left:.1em}
+.affils{font-family:var(--display);font-stretch:94%;font-size:.96rem;color:var(--graphite);margin:0 0 20px}
+.affils span{display:inline-block;margin-right:1.25em}
+.venue{font-size:1.0625rem;color:var(--graphite);margin:0 0 26px;max-width:var(--measure)}
+.venue em{color:var(--ink)}
+.links{display:flex;flex-wrap:wrap;gap:10px}
+.tag{display:inline-flex;align-items:center;font-family:var(--display);font-stretch:88%;font-weight:620;font-size:1rem;line-height:1;letter-spacing:.005em;color:var(--ink);text-decoration:none;padding:.62em 1.05em .66em;border:1.5px solid var(--ink);border-radius:2px;background:var(--paper);cursor:pointer}
+.tag:hover{background:var(--ink);color:#fff;text-decoration:none}
+.tag-primary{background:var(--person);border-color:var(--person);color:#fff}
+.tag-primary:hover{background:var(--person-deep);border-color:var(--person-deep)}
+
+/* ---------- Figures ---------- */
+figure{margin:0}
+figcaption{font-size:1rem;line-height:1.5;color:var(--graphite);max-width:var(--measure);margin-top:12px}
+figcaption b{color:var(--ink);font-weight:600}
+.fig-link{display:block;cursor:zoom-in;text-decoration:none}
+.fig-link img{display:block;width:100%;height:auto}
+.fig{margin:28px 0 32px}
+.fig.narrow{max-width:560px}
+.fig.mid{max-width:720px}
+.teaser{max-width:1120px;margin:52px auto 0;padding:0 var(--pad)}
+.pair{display:grid;gap:28px;align-items:end}
+.sub figcaption,.fig-row figcaption{font-family:var(--display);font-stretch:92%;font-size:.9rem;line-height:1.4;margin-top:8px}
+.sub figcaption b,.fig-row figcaption b{font-weight:620}
+.fig-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;align-items:start;margin:24px 0 0}
+.ph-missing{display:flex;align-items:center;justify-content:center;width:100%;min-height:200px;padding:16px;border:1.5px dashed #c3cad6;background:var(--wash);color:var(--graphite);font-family:var(--display);font-stretch:94%;font-size:.86rem;line-height:1.3;text-align:center;overflow-wrap:anywhere}
+
+/* ---------- Sections ---------- */
+.sec{max-width:1120px;margin:0 auto;padding:0 var(--pad)}
+main>.sec:first-child{margin-top:60px}
+.sec-in{display:grid;grid-template-columns:var(--side) minmax(0,1fr);column-gap:var(--gap);border-top:1px solid var(--hairline);padding:52px 0 64px}
+.side{font-family:var(--display);font-stretch:80%;font-weight:700;font-size:1.5rem;line-height:1.1;margin:0;position:sticky;top:28px;align-self:start}
+.body{min-width:0}
+.body>:first-child{margin-top:0}
+.body p{max-width:var(--measure);margin:0 0 1.05em}
+.body h3{font-family:var(--display);font-stretch:86%;font-weight:660;font-size:1.3125rem;line-height:1.25;margin:56px 0 12px}
+.body h3:first-child{margin-top:0}
+sub,sup{line-height:0}
+
+/* Equation */
+.eq{display:flex;align-items:center;justify-content:space-between;gap:24px;max-width:var(--measure);margin:6px 0 30px;overflow-x:auto}
+.eq math{font-size:1.22rem;font-family:"STIX Two Math","Cambria Math","Latin Modern Math",math,serif}
+.eq-no{font-family:var(--display);font-stretch:90%;color:var(--graphite);font-size:1rem}
+
+/* Strategies evaluated in the benchmark */
+.evaluated{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:10px 22px;margin:6px 0 0;max-width:var(--measure);font-size:1rem;line-height:1.45}
+.evaluated dt{font-family:var(--display);font-stretch:92%;font-weight:620;font-size:.94rem;padding-top:2px}
+.evaluated dd{margin:0}
+.evaluated .ours{color:var(--person);font-weight:600}
+
+/* ---------- Explorer ---------- */
+.explorer{margin:26px 0 8px}
+.ex-controls{display:flex;flex-wrap:wrap;gap:14px 32px;margin:0 0 16px}
+.ctl{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.ctl-label{font-family:var(--display);font-stretch:90%;font-weight:620;font-size:.96rem;margin-right:6px}
+.seg{font-family:var(--display);font-stretch:90%;font-weight:620;font-size:.96rem;line-height:1;padding:.55em .95em .6em;border:1.5px solid var(--ink);border-radius:2px;background:var(--paper);color:var(--ink);cursor:pointer}
+.seg:hover{background:var(--wash)}
+.seg[aria-pressed="true"],.seg[aria-selected="true"]{background:var(--ink);color:#fff}
+.ex{width:100%;border-collapse:collapse;font-family:var(--display);font-stretch:94%}
+.ex thead th{font-weight:620;font-size:.84rem;line-height:1.25;color:var(--graphite);text-align:left;padding:0 10px 10px;border-bottom:1.5px solid var(--ink);vertical-align:bottom}
+.ex thead th:first-child{padding-left:0}
+.ex thead .src{display:block;font-weight:480}
+.ex td{padding:12px 10px;border-bottom:1px solid var(--hairline);vertical-align:middle}
+.ex td:first-child{padding-left:0}
+.ex tr[data-key]{outline-offset:-2px}
+.ex tr[data-key]:hover,.ex tr[data-key]:focus-visible{background:var(--wash)}
+.ex-thumb{width:72px}
+.frame{width:56px;height:84px;background:var(--wash);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.frame img{display:block;max-width:56px;max-height:84px;width:auto;height:auto}
+.frame .ph-missing{min-height:0;height:100%;padding:2px;font-size:.66rem;border-width:1px}
+.ex-strat p{margin:0}
+.ex-name{font-weight:660;font-size:1rem;line-height:1.25}
+.ex-ours{font-weight:480;color:var(--graphite)}
+.ex-desc{font-family:var(--text);font-size:.95rem;line-height:1.4;color:var(--graphite);margin-top:2px !important}
+.ex-q{font-family:var(--text);font-style:italic;font-size:.95rem;line-height:1.4;margin-top:4px !important}
+.ex-base td{border-bottom:1.5px solid var(--ink)}
+.ex-group th{font-weight:620;font-size:.84rem;color:var(--graphite);text-align:left;padding:24px 0 8px;border-bottom:1px solid var(--hairline)}
+.m{width:172px}
+.m-top{display:flex;align-items:baseline;gap:8px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.m-val{font-weight:660;font-size:1.0625rem}
+.m-delta{font-size:.875rem;color:var(--graphite)}
+.m-bar{position:relative;height:10px;margin-top:7px}
+.m-bar::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--graphite);opacity:.6}
+.m-neg,.m-pos{position:absolute;top:1px;height:8px;transition:width .35s ease}
+.m-neg{right:50%;background:var(--object);border-radius:4px 0 0 4px}
+.m-pos{left:50%;background:var(--person);border-radius:0 4px 4px 0}
+.ex-legend{font-family:var(--display);font-stretch:94%;font-size:.88rem;line-height:1.45;color:var(--graphite);margin:12px 0 0 !important;max-width:none !important}
+.key{display:inline-block;width:12px;height:8px;margin:0 4px 0 2px;vertical-align:.05em}
+.key-pos{background:var(--person);border-radius:0 3px 3px 0}
+.key-neg{background:var(--object);border-radius:3px 0 0 3px}
+
+details.full{margin-top:28px;max-width:760px}
+details.full summary{font-family:var(--display);font-stretch:92%;font-weight:620;font-size:1rem;cursor:pointer;color:var(--person);width:max-content;max-width:100%}
+details.full summary:hover{color:var(--person-deep)}
+details.full[open] summary{margin-bottom:6px}
+details.full h4{font-family:var(--display);font-stretch:90%;font-weight:620;font-size:.95rem;margin:22px 0 0}
+
+/* ---------- Charts and tables ---------- */
+.hbar{margin:20px 0 6px;max-width:720px;font-family:var(--display);font-stretch:94%}
+.hbar-group+.hbar-group{margin-top:16px}
+.hbar-gl{font-size:.84rem !important;font-weight:620;color:var(--graphite);margin:0 0 4px !important;padding-bottom:5px;border-bottom:1px solid var(--hairline);max-width:none !important}
+.hbar-row{display:grid;grid-template-columns:minmax(150px,36%) minmax(0,1fr);align-items:center;column-gap:16px;padding:6px 0}
+.hbar-row:hover{background:var(--wash)}
+.hbar-name{font-size:.97rem;font-weight:580;line-height:1.25}
+.hbar-name small{display:block;font-weight:450;font-size:.8rem;color:var(--graphite);margin-top:1px}
+.hbar-track{display:flex;align-items:center;gap:8px;min-width:0}
+.hbar-fill{flex:none;height:16px;background:var(--bar);border-radius:0 4px 4px 0}
+.ours .hbar-fill{background:var(--person)}
+.hbar-val{font-size:.97rem;font-weight:660;white-space:nowrap}
+.ours .hbar-name{font-weight:700}
+
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+.data{border-collapse:collapse;font-family:var(--display);font-stretch:94%;font-size:.95rem;line-height:1.3;font-variant-numeric:tabular-nums;margin:16px 0 8px;width:100%}
+.data th,.data td{padding:8px 12px;text-align:right;border-bottom:1px solid var(--hairline);white-space:nowrap}
+.data th:first-child,.data td:first-child{text-align:left;padding-left:0}
+.data thead th{font-weight:620;font-size:.84rem;color:var(--graphite);vertical-align:bottom}
+.data thead tr:last-child th,.data thead th[rowspan]{border-bottom:1.5px solid var(--ink)}
+.data thead .span{text-align:center;border-bottom:1px solid var(--hairline)}
+.data tbody th{font-weight:540}
+.data small{font-size:.8rem;font-weight:450;color:var(--graphite)}
+.data .grp th{color:var(--graphite);font-weight:620;font-size:.84rem;padding-top:20px;text-align:left}
+.data tr.ours th,.data tr.ours td{background:var(--person-wash);font-weight:700}
+.data td.best{font-weight:720}
+.data .ibc{text-align:left}
+.ib-track{display:inline-block;width:120px;height:8px;vertical-align:middle;margin-right:12px}
+.ib{display:block;height:8px;background:var(--bar);border-radius:0 4px 4px 0}
+.t3{max-width:640px}
+.t4{max-width:700px}
+.tcap{font-size:.98rem;line-height:1.5;color:var(--graphite);max-width:var(--measure);margin:8px 0 0}
+
+/* ---------- Qualitative gallery ---------- */
+.gallery{margin-top:24px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 18px;margin:16px 0 10px}
+.tile-img{aspect-ratio:1/1;background:var(--wash)}
+.tile-img img{width:100%;height:100%;object-fit:contain}
+.tile-img .ph-missing{min-height:0;height:100%}
+.tile-pair{display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:4px}
+.tile-pair .fig-link{min-height:0;height:100%}
+.tile figcaption{font-family:var(--display);font-stretch:94%;font-size:.94rem;line-height:1.35;color:var(--ink);margin-top:8px}
+.tile figcaption span{display:block;color:var(--graphite);font-size:.84rem;margin-top:2px}
+
+/* ---------- Citation ---------- */
+.bib{background:var(--wash);border:1px solid var(--hairline)}
+.bib pre{margin:0;padding:20px 22px;overflow-x:auto;font-family:var(--code);font-size:.8rem;line-height:1.6;color:var(--ink)}
+.bib-actions{margin-top:14px}
+
+/* ---------- Footer ---------- */
+.foot{max-width:1120px;margin:0 auto;padding:0 var(--pad) 72px}
+.foot-in{display:grid;grid-template-columns:var(--side) minmax(0,1fr);column-gap:var(--gap);border-top:1px solid var(--hairline);padding-top:26px;font-size:.98rem;line-height:1.55;color:var(--graphite)}
+.foot-in p{margin:0 0 .7em;max-width:var(--measure)}
+.foot-in b{color:var(--ink);font-weight:600}
+
+/* ---------- Tooltip ---------- */
+.tip{position:fixed;z-index:20;left:0;top:0;pointer-events:none;background:var(--paper);border:1px solid var(--hairline);box-shadow:0 8px 28px rgba(26,34,51,.14);padding:10px 12px 9px;font-family:var(--display);font-stretch:94%;font-size:.86rem;line-height:1.35;color:var(--ink);max-width:340px}
+.tip[hidden]{display:none}
+.tip-t{color:var(--graphite);margin-bottom:6px;font-size:.8rem}
+.tip-r{display:flex;gap:10px;align-items:baseline}
+.tip-r b{font-weight:700;font-variant-numeric:tabular-nums;min-width:3.2em}
+.tip-r span{color:var(--graphite)}
+
+/* ---------- Responsive ---------- */
+@media (max-width:920px){
+  :root{--pad:22px}
+  .hero{padding-top:48px}
+  .sec-in,.foot-in{grid-template-columns:minmax(0,1fr)}
+  .side{position:static;margin-bottom:18px}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:720px){
+  body{font-size:1.0625rem}
+  .pair{grid-template-columns:minmax(0,1fr) !important}
+  .fig-row{grid-template-columns:minmax(0,1fr)}
+  .evaluated{grid-template-columns:minmax(0,1fr);gap:2px}
+  .evaluated dd{margin-bottom:10px}
+  .ex thead{display:none}
+  .ex,.ex tbody,.ex tr,.ex td,.ex th{display:block}
+  .ex tr[data-key]{display:grid;grid-template-columns:60px minmax(0,1fr) minmax(0,1fr);grid-template-areas:"thumb name name" "thumb m1 m2";column-gap:14px;row-gap:10px;padding:14px 0;border-bottom:1px solid var(--hairline)}
+  .ex tr.ex-base{border-bottom:1.5px solid var(--ink)}
+  .ex td{border:0 !important;padding:0}
+  .ex-thumb{grid-area:thumb;width:auto}
+  .ex-strat{grid-area:name}
+  .m{width:auto}
+  .m[data-ds="hico"]{grid-area:m1}
+  .m[data-ds="vcoco"]{grid-area:m2}
+  .m::before{content:attr(data-label);display:block;min-height:2.5em;font-size:.76rem;line-height:1.25;color:var(--graphite);margin-bottom:2px}
+  .ex-group th{padding-top:20px}
+  .hbar-row{grid-template-columns:minmax(0,1fr);row-gap:4px}
+}
+@media (prefers-reduced-motion:reduce){
+  .m-neg,.m-pos{transition:none}
+}
+@media print{
+  .links,.ex-controls,.bib-actions,details.full summary,.tabs{display:none}
+  .side{position:static}
+  [role="tabpanel"][hidden]{display:block}
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <h1 class="title">Benchmarking Multimodal Large Language Models for <span class="nw">Zero-Shot</span> <span class="nw">Human–Object</span> Interaction</h1>
+  <p class="authors">
+    <span class="author"><a href="https://scholar.google.com/citations?user=hp4udc8AAAAJ">Oriol Rabasseda</a><sup>1,2</sup>,</span>
+    <span class="author">Zenjie Li<sup>1</sup>,</span>
+    <span class="author"><a href="https://vbn.aau.dk/da/persons/117162/">Kamal Nasrollahi</a><sup>1,3</sup>,</span>
+    <span class="author"><a href="https://sergioescalera.com/">Sergio Escalera</a><sup>2</sup></span>
+  </p>
+  <p class="affils"><span><sup>1</sup>Milestone Systems A/S, Denmark</span><span><sup>2</sup>Universitat de Barcelona, Spain</span><span><sup>3</sup>Aalborg University, Denmark</span></p>
+  <p class="venue">Published in <em>Image and Vision Computing</em>, volume 176, article 106235, December 2026. Open access.</p>
+  <nav class="links" aria-label="Paper, preprint, code and citation">
+    <a class="tag tag-primary" href="https://doi.org/10.1016/j.imavis.2026.106235">Paper</a>
+    <a class="tag" href="https://arxiv.org/abs/2610.18161">arXiv</a>
+    <a class="tag" href="https://github.com/oriol-rabasseda/mllms-zs-hoi">Code</a>
+    <a class="tag" href="#citation">BibTeX</a>
+  </nav>
+</header>
+
+<figure class="teaser">
+  <div class="pair" style="grid-template-columns:2.43fr 1.32fr">
+    <figure class="sub">
+      <a class="fig-link" href="figures/Figure_1a.png"><img src="figures/Figure_1a.png" width="806" height="331" data-fig="1a" alt="Objects as Context: a cyclist photo and two crops of the bicycle, labelled as relevant objects, given to the model with the original image and the text prompt."></a>
+      <figcaption><b>(a)</b> Objects as Context</figcaption>
+    </figure>
+    <figure class="sub">
+      <a class="fig-link" href="figures/Figure_1b.png"><img src="figures/Figure_1b.png" width="438" height="331" data-fig="1b" alt="Black Other Objects: the same photo with every object except the cyclist and her bicycle covered by black rectangles."></a>
+      <figcaption><b>(b)</b> Black Other Objects</figcaption>
+    </figure>
+  </div>
+  <figcaption><b>The two visual prompting strategies proposed in the paper.</b> (a) Objects as Context: cropped relevant objects are input alongside the text prompt to enrich the visual tokens. (b) Black Other Objects: all non-target objects are masked to remove distractions.</figcaption>
+</figure>
+
+<main>
+<section class="sec" id="abstract" aria-labelledby="h-abstract">
+  <div class="sec-in">
+    <h2 class="side" id="h-abstract">Abstract</h2>
+    <div class="body">
+      <p>Multimodal Large Language Models (MLLMs) have demonstrated strong zero-shot reasoning across diverse domains, but their potential for Human–Object Interaction (HOI) remains unexplored. Unlike traditional HOI approaches that rely on extensive labeled datasets and fixed interaction taxonomies, MLLMs offer flexible reasoning, making them well-suited for dynamic, real-world scenarios. In this work, we present the first systematic study of MLLMs for HOI recognition and detection within a pipeline that combines an external object detector for entity localization with zero-shot multimodal reasoning for interaction understanding. We introduce a benchmark framework for principled zero-shot evaluation, consisting of (i) a unified taxonomy of zero-shot prompting strategies, and (ii) a methodology that transforms token-level logits into interaction scores, enabling fair comparison with specialized HOI models under standard metrics. To support prompt-based evaluation, we additionally construct new question–answer annotations for standard HOI datasets, transforming them into a format suitable for MLLMs. Building on this, we propose two visual prompting strategies, namely Objects as Context and Black Other Objects, that guide MLLMs to target objects while preserving scene context. Experiments on HICO, HICO-DET, and V-COCO demonstrate state-of-the-art zero-shot performance, achieving 53.50 mAP on HICO and 23.69 mAP on HICO-DET. Overall, our work provides a principled benchmarking framework for MLLMs in HOI, opening the door to new models and datasets and enabling flexible open-world interaction understanding.</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="method" aria-labelledby="h-method">
+  <div class="sec-in">
+    <h2 class="side" id="h-method">Method</h2>
+    <div class="body">
+      <h3>From a yes/no answer to an interaction score</h3>
+      <p>The pipeline pairs an off-the-shelf object detector (YOLO11x, pre-trained on MS-COCO) with an MLLM that never sees HOI training data. The detector decides which object classes in an image are worth asking about, and every candidate interaction with those classes is put to the MLLM as a yes/no question.</p>
+
+      <figure class="fig">
+        <a class="fig-link" href="figures/Figure_3.png"><img src="figures/Figure_3.png" data-fig="3" alt="Pipeline: an image goes to an object detector; object classes whose highest detection score is at most tau get that score directly, the others go to the MLLM with the question “Is there anybody carrying a backpack? Answer with yes or no.”; the pre-softmax logits are restricted to Yes, yes, No and no to give the interaction score."></a>
+        <figcaption>Zero-shot HOI recognition. Object classes whose highest detection score <i>m<sub>i</sub></i> is at most <i>τ</i> get <i>ŷ<sub>ij</sub></i>&nbsp;=&nbsp;<i>m<sub>i</sub></i> without querying the MLLM; for the rest, the yes/no logits give <i>ŷ<sub>ij</sub></i>&nbsp;=&nbsp;<i>P</i>(<i>c<sub>ij</sub></i>) through Equation 1. Image from the HICO test set (Figure 3 in the paper).</figcaption>
+      </figure>
+
+      <p>Rather than reading the generated answer, we take the logits <i>s<sub>w</sub></i> of the first generated token, restrict them to the affirmative tokens 𝒜&nbsp;=&nbsp;{“yes”,&nbsp;“Yes”} and the negative tokens 𝒩&nbsp;=&nbsp;{“no”,&nbsp;“No”}, and apply a softmax over that restricted set. The score for object class <i>i</i> and interaction <i>j</i> is</p>
+
+      <div class="eq">
+        <math display="block" aria-label="y hat i j equals P of c i j equals the sum over w in A of exp s w, divided by the sum over w in A of exp s w plus the sum over w in N of exp s w">
+          <mrow>
+            <msub><mover accent="true"><mi>y</mi><mo>^</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub>
+            <mo>=</mo>
+            <mi>P</mi><mo stretchy="false">(</mo><msub><mi>c</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="false">)</mo>
+            <mo>=</mo>
+            <mfrac>
+              <mrow><munder><mo>∑</mo><mrow><mi>w</mi><mo>∈</mo><mi>𝒜</mi></mrow></munder><mi>exp</mi><mo>⁡</mo><mo stretchy="false">(</mo><msub><mi>s</mi><mi>w</mi></msub><mo stretchy="false">)</mo></mrow>
+              <mrow>
+                <munder><mo>∑</mo><mrow><mi>w</mi><mo>∈</mo><mi>𝒜</mi></mrow></munder><mi>exp</mi><mo>⁡</mo><mo stretchy="false">(</mo><msub><mi>s</mi><mi>w</mi></msub><mo stretchy="false">)</mo>
+                <mo>+</mo>
+                <munder><mo>∑</mo><mrow><mi>w</mi><mo>∈</mo><mi>𝒩</mi></mrow></munder><mi>exp</mi><mo>⁡</mo><mo stretchy="false">(</mo><msub><mi>s</mi><mi>w</mi></msub><mo stretchy="false">)</mo>
+              </mrow>
+            </mfrac>
+          </mrow>
+        </math>
+        <span class="eq-no">(1)</span>
+      </div>
+
+      <p>This yields a score for every HOI class instead of a single binary answer, so the standard metrics apply unchanged (mAP on HICO and HICO-DET, AP<sub>role</sub> on V-COCO) and MLLMs can be compared directly with specialized HOI models. For detection, the detector also supplies the human and object boxes, and the prompt has to tell the model which pair a question refers to. To make this possible we built question–answer versions of HICO, HICO-DET and V-COCO, released with the code.</p>
+
+      <h3>Objects as Context</h3>
+      <p>Objects as Context adds context instead of editing the image. The detector finds every object; the ones relevant to the question and the people in the image are cropped, and the crops are passed to the MLLM as extra images next to the original. In detection, only the queried person and object are cropped. It helps models that accept several images, such as Qwen2-VL and LLaVA-OneVision. The second proposed strategy, Black Other Objects, works the other way round: it masks every detected object except the queried pair and keeps the background.</p>
+      <figure class="fig">
+        <a class="fig-link" href="figures/Figure_4.png"><img src="figures/Figure_4.png" data-fig="4" alt="Objects as Context in three steps: detect all objects, keep the objects relevant to the question and all persons, and give their crops to the language model together with the original image."></a>
+        <figcaption>Objects as Context: (1) detect all objects; (2a) keep the ones relevant to the question, here backpacks, and (2b) all persons; (3) give their crops to the MLLM together with the original image (Figure 4 in the paper).</figcaption>
+      </figure>
+
+      <h3>A taxonomy of zero-shot prompting</h3>
+      <p>Zero-shot strategies are grouped by the extra information they give the model and where it enters the input: the text, the image, or both.</p>
+      <figure class="fig mid">
+        <a class="fig-link" href="figures/Figure_2.png"><img src="figures/Figure_2.png" data-fig="2" alt="Tree diagram: leveraging MLLMs splits into visual prompting (saliency, markers, pixel-level representations, contextual information), hybrid, and textual prompting (ensemble, multi-step with generated knowledge and task decomposition, templates, external knowledge)."></a>
+        <figcaption>Taxonomy of zero-shot methods leveraging MLLMs, divided into textual, visual and hybrid strategies (Figure 2 in the paper).</figcaption>
+      </figure>
+      <p>The benchmark evaluates twelve of these strategies (Table 2 in the paper):</p>
+      <dl class="evaluated">
+        <dt>Recognition (HICO)</dt>
+        <dd>Multimodal Chain-of-Thought, Caption as Context, Ensemble of Prompts and <span class="ours">Objects as Context</span></dd>
+        <dt>Detection (HICO-DET, V-COCO)</dt>
+        <dd><span class="ours">Objects as Context</span>, <span class="ours">Black Other Objects</span>, Blur the Background, Gray the Background, Crop, Overlay Bounding Boxes, Overlay Elliptic Markers, Textual Center Coordinates and Textual Boundary Coordinates</dd>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="object-specification" aria-labelledby="h-spec">
+  <div class="sec-in">
+    <h2 class="side" id="h-spec">Object specification</h2>
+    <div class="body">
+      <p>In detection, an image usually holds several people and objects, so the model has to be told which human–object pair a question is about. We compared nine ways of doing that against a baseline that gives no hint. Each row shows what the model receives and how it scores. Switch to ground-truth boxes to remove detector errors and judge the strategies on their own.</p>
+
+      <div class="explorer">
+        <div class="ex-controls">
+          <div class="ctl" role="group" aria-labelledby="model-label">
+            <span class="ctl-label" id="model-label">Model</span>
+            <button type="button" class="seg" data-model="qwen" aria-pressed="true">Qwen2-VL 2B</button>
+            <button type="button" class="seg" data-model="minicpm" aria-pressed="false">MiniCPM-V 1</button>
+          </div>
+          <div class="ctl" role="group" aria-labelledby="boxes-label">
+            <span class="ctl-label" id="boxes-label">HICO-DET boxes</span>
+            <button type="button" class="seg" data-source="det" aria-pressed="true">Detector</button>
+            <button type="button" class="seg" data-source="gt" aria-pressed="false">Ground truth</button>
+          </div>
+        </div>
+        <table class="ex">
+          <caption class="sr-only">Object specification strategies for HOI detection: HICO-DET mAP (full) and V-COCO AP role (scenario 1), with the change from the baseline, for the selected model and box source.</caption>
+          <thead>
+            <tr><th scope="col">Input</th><th scope="col">Strategy</th><th scope="col">HICO-DET<br>mAP, full <span class="src" id="src-label">detector boxes</span></th><th scope="col">V-COCO<br>AP<sub>role</sub>, scenario 1 <span class="src">detector boxes</span></th></tr>
+          </thead>
+          <tbody>
+<tr data-key="baseline" class="ex-base" tabindex="0"><td class="ex-thumb"><div class="frame"><img src="figures/Figure_5a.png" width="171" height="252" data-fig="5a" alt="Unmodified street scene: a person walking with a backpack" loading="lazy" decoding="async"></div></td><td class="ex-strat"><p class="ex-name">Baseline</p><p class="ex-desc">The plain question, with no hint about which pair it refers to.</p><p class="ex-q">“Is there anybody carrying a backpack? Answer with yes or no.”</p></td><td class="m" data-ds="hico" data-label="HICO-DET mAP, detector boxes"><div class="m-top"><span class="m-val">20.00</span><span class="m-delta">reference</span></div><div class="m-bar" aria-hidden="true"><span class="m-neg" style="width:0%"></span><span class="m-pos" style="width:0%"></span></div></td><td class="m" data-ds="vcoco" data-label="V-COCO AP role, scenario 1"><div class="m-top"><span class="m-val">17.28</span><span class="m-delta">reference</span></div><div class="m-bar" aria-hidden="true"><span class="m-neg" style="width:0%"></span><span class="m-pos" style="width:0%"></span></div></td></tr>
+<tr class="ex-group"><th colspan="4" scope="rowgroup">Visual prompting: saliency</th></tr>
+<tr data-key="blur" tabindex="0"><td class="ex-thumb"><div class="frame"><img src="figures/Figure_5d.png" width="171" height="252" data-fig="5d" alt="The same scene with everything except the person and backpack blurred" loading="lazy" decoding="async"></div></td><td class="ex-strat"><p class="ex-name">Blur the Background</p><p class="ex-desc">Everything outside the queried person and object is blurred.</p><p class="ex-q">“Is the foreground person carrying a backpack? Answer yes or no.”</p></td><td class="m" data-ds="hico" data-label="HICO-DET mAP, detector boxes"><div class="m-top"><span class="m-val">23.69</span><span class="m-delta">+3.69</span></div><div class="m-bar" aria-hidden="true"><span class="m-neg" style="width:0%"></span><span class="m-pos" style="width:10.25%"></span></div></td><td class="m" data-ds="vcoco" data-label="V-COCO AP role, scenario 1"><div class="m-top"><span class="m-val">32.27</span><span class="m-delta">+14.99</span></div><div class="m-bar" aria-hidden="true"><span class="m-neg" style="width:0%"></span><span class="m-pos" style="width:41.64%"></span></div></td></tr>
+<tr data-key="black" tabindex="0"><td class="ex-thumb"><div class="frame"><img src="figures/Figure_5f.png" width="171" height="252" data-fig="5f" alt="The same scene with the other detected objects covered by black boxes" loading="lazy" decoding="async"></div></td><td class="ex-strat"><p class="ex-name">Black Other Objects <span class="ex-ours">(ours)</span></p><p class="ex-desc">Every other detected object is masked in black; the background stays.</p></td><td class="m" data-ds="hico" data-label="HICO-DET mAP, detector boxes"><div class="m-top"><span class="m-val">23.01</span><span class="m-delta">+3.01</span></div><div class="m-bar" aria-hidden="true"><span class="m-neg" style="width:0%"></span><span class="m-pos" style="width:8.36%"></span></div></td><td class="m" data-ds="vcoco" data-label="V-COCO AP role, scenario 1"><div class="m-top"><span class="m-val">22.89</span><span class="m-delta">+5.61</span></div><div class="m-bar" aria-hidden="true"><span class="m-neg" style="width:0%"></span><span class="m-pos" style="width:15.58%"></span></div></td></tr>
+<tr data-key="crop" tabindex="0"><td class="ex-thumb"><div class="frame"><img src="figures/Figure_5e.png" width="82" height="252" data-fig="5e" alt="A crop of the person with the backpack" loading="lazy" decoding="async"></div></td><td class="ex-strat"><p class="ex-name">Crop</p><p class="ex-desc">The image is cropped to the human–object pair.</p></td><td class="m" data-ds="hico" data-label="HICO-DET mAP, detector boxes"><div class="m-top"><span class="m-val">18.46</span><span class="m-delta">−1.54</span></div><div class="m-bar" aria-hidden="true"><span class="m-neg" style="width:4.28%"></span><span class="m-pos" style="width:0%"></span></div></td><td class="m" data-ds="vcoco" data-label="V-COCO AP role, scenario 1"><div class="m-top"><span class="m-val">19.19</span><span class="m-delta">+1.91</span></div><div class="m-bar" aria-hidden="true"><span class="m-neg" style="width:0%"></span><span class="m-pos" style="width:5.31%"></span></div></td></tr>
+<tr data-key="gray" tabindex="0"><td class="ex-thumb"><div class="frame"><img src="figures/Figure_5g.png" width="171" height="252" data-fig="5g" alt="The same scene in grayscale except for the person and backpack" loading="lazy" decoding="async"></div></td><td class="ex-strat"><p class="ex-name">Gray the Background</p><p class="ex-desc">Everything except the queried pair is desaturated.</p><p class="ex-q">“Is the colored person carrying the colored backpack? Answer yes or no.”</p></td><td class="m" data-ds="hico" data-label="HICO-DET mAP, detector boxes"><div class="m-top"><span class="m-val">19.65</span><span class="m-delta">−0.35</span></div><div class="m-bar" aria-hidden="true"><span class="m-neg" style="width:0.97%"></span><span class="m-pos" style="width:0%"></span></div></td><td class="m" data-ds="vcoco" data-label="V-COCO AP role, scenario 1"><div class="m-top"><span class="m-val">11.05</span><span class="m-delta">−6.23</span></div><div class="m-bar" aria-hidden="true"><span class="m-neg" style="width:17.31%"></span><span class="m-pos" style="width:0%"></span></div></td></tr>
+<tr class="ex-group"><th colspan="4" scope="rowgroup">Visual prompting: contextual information</th></tr>
+<tr data-key="oac" tabindex="0"><td class="ex-thumb"><div class="frame"><img src="figures/Figure_5a.png" width="171" height="252" data-fig="5a" alt="Unmodified street scene: a person walking with a backpack" loading="lazy" decoding="async"></div></td><td class="ex-strat"><p class="ex-name">Objects as Context <span class="ex-ours">(ours)</span></p><p class="ex-desc">Crops of the queried person and object are added as extra images.</p></td><td class="m" data-ds="hico" data-label="HICO-DET mAP, detector boxes"><div class="m-top"><span class="m-val">20.56</span><span class="m-delta">+0.56</span></div><div class="m-bar" aria-hidden="true"><span class="m-neg" style="width:0%"></span><span class="m-pos" style="width:1.56%"></span></div></td><td class="m" data-ds="vcoco" data-label="V-COCO AP role, scenario 1"><div class="m-top"><span class="m-val">18.03</span><span class="m-delta">+0.75</span></div><div class="m-bar" aria-hidden="true"><span class="m-neg" style="width:0%"></span><span class="m-pos" style="width:2.08%"></span></div></td></tr>
+<tr class="ex-group"><th colspan="4" scope="rowgroup">Visual prompting: markers</th></tr>
+<tr data-key="boxes" tabindex="0"><td class="ex-thumb"><div class="frame"><img src="figures/Figure_5b.png" width="171" height="252" data-fig="5b" alt="The same scene with a blue box on the person and a red box on the backpack" loading="lazy" decoding="async"></div></td><td class="ex-strat"><p class="ex-name">Overlay Bounding Boxes</p><p class="ex-desc">A blue box marks the person and a red box the object.</p><p class="ex-q">“Is the person in the blue box carrying the backpack in the red box? Answer yes or no.”</p></td><td class="m" data-ds="hico" data-label="HICO-DET mAP, detector boxes"><div class="m-top"><span class="m-val">19.41</span><span class="m-delta">−0.59</span></div><div class="m-bar" aria-hidden="true"><span class="m-neg" style="width:1.64%"></span><span class="m-pos" style="width:0%"></span></div></td><td class="m" data-ds="vcoco" data-label="V-COCO AP role, scenario 1"><div class="m-top"><span class="m-val">6.70</span><span class="m-delta">−10.58</span></div><div class="m-bar" aria-hidden="true"><span class="m-neg" style="width:29.39%"></span><span class="m-pos" style="width:0%"></span></div></td></tr>
+<tr data-key="ellipses" tabindex="0"><td class="ex-thumb"><div class="frame"><img src="figures/Figure_5c.png" width="171" height="252" data-fig="5c" alt="The same scene with a blue ellipse around the person and a red one around the backpack" loading="lazy" decoding="async"></div></td><td class="ex-strat"><p class="ex-name">Overlay Elliptic Markers</p><p class="ex-desc">Blue and red ellipses mark the person and the object.</p><p class="ex-q">“Is the person within the blue marker carrying the backpack within the red marker? Answer yes or no.”</p></td><td class="m" data-ds="hico" data-label="HICO-DET mAP, detector boxes"><div class="m-top"><span class="m-val">19.86</span><span class="m-delta">−0.14</span></div><div class="m-bar" aria-hidden="true"><span class="m-neg" style="width:0.39%"></span><span class="m-pos" style="width:0%"></span></div></td><td class="m" data-ds="vcoco" data-label="V-COCO AP role, scenario 1"><div class="m-top"><span class="m-val">5.31</span><span class="m-delta">−11.97</span></div><div class="m-bar" aria-hidden="true"><span class="m-neg" style="width:33.25%"></span><span class="m-pos" style="width:0%"></span></div></td></tr>
+<tr class="ex-group"><th colspan="4" scope="rowgroup">Textual prompting: external knowledge</th></tr>
+<tr data-key="center" tabindex="0"><td class="ex-thumb"><div class="frame"><img src="figures/Figure_5a.png" width="171" height="252" data-fig="5a" alt="Unmodified street scene: a person walking with a backpack" loading="lazy" decoding="async"></div></td><td class="ex-strat"><p class="ex-name">Textual Center Coordinates</p><p class="ex-desc">The question gives the center of each box in pixels.</p><p class="ex-q">“Is the person centered at (209, 368) carrying the backpack centered at (209, 320)? Answer yes or no.”</p></td><td class="m" data-ds="hico" data-label="HICO-DET mAP, detector boxes"><div class="m-top"><span class="m-val">12.84</span><span class="m-delta">−7.16</span></div><div class="m-bar" aria-hidden="true"><span class="m-neg" style="width:19.89%"></span><span class="m-pos" style="width:0%"></span></div></td><td class="m" data-ds="vcoco" data-label="V-COCO AP role, scenario 1"><div class="m-top"><span class="m-val">4.95</span><span class="m-delta">−12.33</span></div><div class="m-bar" aria-hidden="true"><span class="m-neg" style="width:34.25%"></span><span class="m-pos" style="width:0%"></span></div></td></tr>
+<tr data-key="boundary" tabindex="0"><td class="ex-thumb"><div class="frame"><img src="figures/Figure_5a.png" width="171" height="252" data-fig="5a" alt="Unmodified street scene: a person walking with a backpack" loading="lazy" decoding="async"></div></td><td class="ex-strat"><p class="ex-name">Textual Boundary Coordinates</p><p class="ex-desc">The question lists the four corners of each box.</p><p class="ex-q">“Is the person within image coordinates (168, 243), (168, 493), (250, 243) and (250, 493) carrying the backpack within image coordinates (177, 278), (177, 363), (241, 278) and (241, 363)? Answer yes or no.”</p></td><td class="m" data-ds="hico" data-label="HICO-DET mAP, detector boxes"><div class="m-top"><span class="m-val">15.76</span><span class="m-delta">−4.24</span></div><div class="m-bar" aria-hidden="true"><span class="m-neg" style="width:11.78%"></span><span class="m-pos" style="width:0%"></span></div></td><td class="m" data-ds="vcoco" data-label="V-COCO AP role, scenario 1"><div class="m-top"><span class="m-val">18.07</span><span class="m-delta">+0.79</span></div><div class="m-bar" aria-hidden="true"><span class="m-neg" style="width:0%"></span><span class="m-pos" style="width:2.19%"></span></div></td></tr>
+          </tbody>
+        </table>
+        <p class="ex-legend">Bars show the change from the baseline in points, on one scale for both columns: <span class="key key-pos" aria-hidden="true"></span>better, <span class="key key-neg" aria-hidden="true"></span>worse. Ground-truth boxes were evaluated on HICO-DET only. Hover or focus a row for rare and non-rare classes and V-COCO scenario 2.</p>
+      </div>
+
+      <p>With the detector's boxes, coordinates written into the question, and boxes or ellipses drawn on the image, lower HICO-DET scores for both models, while blurring the background and blacking out the other objects improve both models on both datasets. Qwen2-VL 2B with a blurred background is the best configuration. With ground-truth boxes, which remove detector errors, only Objects as Context and Black Other Objects improve every model, and Objects as Context with Qwen2-VL 2B is best at 51.41 mAP.</p>
+
+      <details class="full">
+        <summary>All numbers (Tables 6 and 8)</summary>
+<h4>Detector boxes (Table 6)</h4>
+<div class="scroll"><table class="data"><thead>
+<tr><th rowspan="2" scope="col">Strategy</th><th colspan="3" scope="colgroup" class="span">HICO-DET, mAP</th><th colspan="2" scope="colgroup" class="span">V-COCO, AP<sub>role</sub></th></tr><tr><th scope="col">Full</th><th scope="col">Rare</th><th scope="col">Non-rare</th><th scope="col">Scenario 1</th><th scope="col">Scenario 2</th></tr>
+</thead><tbody>
+<tr class="grp"><th colspan="6" scope="rowgroup">MiniCPM-V 1</th></tr>
+<tr><th scope="row">Baseline</th><td>20.78</td><td>26.63</td><td>19.03</td><td>19.95</td><td>21.98</td></tr>
+<tr><th scope="row">Objects as Context (ours)</th><td>22.17</td><td>27.53</td><td>20.57</td><td>21.46</td><td>23.09</td></tr>
+<tr><th scope="row">Overlay Bounding Boxes</th><td>15.90</td><td>19.55</td><td>14.81</td><td>5.65</td><td>6.11</td></tr>
+<tr><th scope="row">Overlay Elliptic Markers</th><td>17.70</td><td>22.55</td><td>16.25</td><td>5.94</td><td>6.24</td></tr>
+<tr><th scope="row">Blur the Background</th><td>22.46</td><td>27.83</td><td>20.85</td><td>24.82</td><td>26.86</td></tr>
+<tr><th scope="row">Crop</th><td>20.96</td><td>26.49</td><td>19.31</td><td>23.70</td><td>26.16</td></tr>
+<tr><th scope="row">Black Other Objects (ours)</th><td>22.43</td><td>28.60</td><td>20.59</td><td>26.16</td><td>28.56</td></tr>
+<tr><th scope="row">Gray the Background</th><td>19.59</td><td>26.02</td><td>17.67</td><td>7.18</td><td>7.73</td></tr>
+<tr><th scope="row">Textual Center Coordinates</th><td>13.84</td><td>14.98</td><td>13.50</td><td>6.29</td><td>6.64</td></tr>
+<tr><th scope="row">Textual Boundary Coordinates</th><td>15.41</td><td>20.35</td><td>13.94</td><td>13.38</td><td>15.16</td></tr>
+<tr class="grp"><th colspan="6" scope="rowgroup">Qwen2-VL 2B</th></tr>
+<tr><th scope="row">Baseline</th><td>20.00</td><td>27.59</td><td>17.73</td><td>17.28</td><td>19.19</td></tr>
+<tr><th scope="row">Objects as Context (ours)</th><td>20.56</td><td>27.50</td><td>18.48</td><td>18.03</td><td>19.95</td></tr>
+<tr><th scope="row">Overlay Bounding Boxes</th><td>19.41</td><td>24.86</td><td>17.78</td><td>6.70</td><td>7.14</td></tr>
+<tr><th scope="row">Overlay Elliptic Markers</th><td>19.86</td><td>25.70</td><td>18.12</td><td>5.31</td><td>5.53</td></tr>
+<tr><th scope="row">Blur the Background</th><td>23.69</td><td>30.04</td><td>21.79</td><td>32.27</td><td>34.93</td></tr>
+<tr><th scope="row">Crop</th><td>18.46</td><td>25.56</td><td>16.34</td><td>19.19</td><td>21.81</td></tr>
+<tr><th scope="row">Black Other Objects (ours)</th><td>23.01</td><td>29.87</td><td>20.97</td><td>22.89</td><td>25.17</td></tr>
+<tr><th scope="row">Gray the Background</th><td>19.65</td><td>24.75</td><td>18.13</td><td>11.05</td><td>11.79</td></tr>
+<tr><th scope="row">Textual Center Coordinates</th><td>12.84</td><td>14.74</td><td>12.27</td><td>4.95</td><td>6.03</td></tr>
+<tr><th scope="row">Textual Boundary Coordinates</th><td>15.76</td><td>20.40</td><td>14.37</td><td>18.07</td><td>20.60</td></tr>
+<tr class="grp"><th colspan="6" scope="rowgroup">LLaVA-OV-0.5B (OV)</th></tr>
+<tr><th scope="row">Baseline</th><td>18.52</td><td>26.82</td><td>16.04</td><td>16.31</td><td>18.61</td></tr>
+<tr><th scope="row">Objects as Context (ours)</th><td>19.23</td><td>25.10</td><td>17.47</td><td>17.65</td><td>19.28</td></tr>
+</tbody></table></div>
+<h4>Ground-truth boxes, HICO-DET only (Table 8)</h4>
+<div class="scroll"><table class="data"><thead>
+<tr><th rowspan="2" scope="col">Strategy</th><th colspan="3" scope="colgroup" class="span">HICO-DET, mAP</th></tr><tr><th scope="col">Full</th><th scope="col">Rare</th><th scope="col">Non-rare</th></tr>
+</thead><tbody>
+<tr class="grp"><th colspan="4" scope="rowgroup">MiniCPM-V 1</th></tr>
+<tr><th scope="row">Baseline</th><td>46.35</td><td>47.79</td><td>45.32</td></tr>
+<tr><th scope="row">Objects as Context (ours)</th><td>48.41</td><td>50.85</td><td>47.68</td></tr>
+<tr><th scope="row">Overlay Bounding Boxes</th><td>39.31</td><td>42.06</td><td>38.49</td></tr>
+<tr><th scope="row">Overlay Elliptic Markers</th><td>42.89</td><td>45.38</td><td>42.14</td></tr>
+<tr><th scope="row">Blur the Background</th><td>45.93</td><td>47.94</td><td>45.33</td></tr>
+<tr><th scope="row">Crop</th><td>48.41</td><td>51.80</td><td>47.39</td></tr>
+<tr><th scope="row">Black Other Objects (ours)</th><td>47.64</td><td>52.43</td><td>46.20</td></tr>
+<tr><th scope="row">Gray the Background</th><td>40.58</td><td>46.19</td><td>38.91</td></tr>
+<tr><th scope="row">Textual Center Coordinates</th><td>36.80</td><td>31.57</td><td>38.37</td></tr>
+<tr><th scope="row">Textual Boundary Coordinates</th><td>41.50</td><td>42.25</td><td>41.27</td></tr>
+<tr class="grp"><th colspan="4" scope="rowgroup">Qwen2-VL 2B</th></tr>
+<tr><th scope="row">Baseline</th><td>49.20</td><td>53.51</td><td>47.92</td></tr>
+<tr><th scope="row">Objects as Context (ours)</th><td>51.41</td><td>56.57</td><td>49.86</td></tr>
+<tr><th scope="row">Overlay Bounding Boxes</th><td>45.18</td><td>48.49</td><td>44.19</td></tr>
+<tr><th scope="row">Overlay Elliptic Markers</th><td>45.55</td><td>47.00</td><td>45.12</td></tr>
+<tr><th scope="row">Blur the Background</th><td>46.43</td><td>51.51</td><td>44.91</td></tr>
+<tr><th scope="row">Crop</th><td>48.83</td><td>53.86</td><td>47.34</td></tr>
+<tr><th scope="row">Black Other Objects (ours)</th><td>50.01</td><td>55.14</td><td>48.48</td></tr>
+<tr><th scope="row">Gray the Background</th><td>42.65</td><td>47.52</td><td>41.20</td></tr>
+<tr><th scope="row">Textual Center Coordinates</th><td>31.71</td><td>28.75</td><td>32.60</td></tr>
+<tr><th scope="row">Textual Boundary Coordinates</th><td>39.03</td><td>42.25</td><td>38.07</td></tr>
+<tr class="grp"><th colspan="4" scope="rowgroup">LLaVA-OV-0.5B (OV)</th></tr>
+<tr><th scope="row">Baseline</th><td>44.06</td><td>49.15</td><td>42.53</td></tr>
+<tr><th scope="row">Objects as Context (ours)</th><td>47.33</td><td>50.67</td><td>46.33</td></tr>
+</tbody></table></div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="results" aria-labelledby="h-results">
+  <div class="sec-in">
+    <h2 class="side" id="h-results">Results</h2>
+    <div class="body">
+      <h3>Recognition on HICO</h3>
+      <p>With no HOI training data, Qwen2-VL 2B with Objects as Context reaches 53.50 mAP: above the best partially zero-shot method and above two of the three supervised models in the comparison.</p>
+      <figure style="margin:0">
+        <div class="hbar">
+<div class="hbar-group"><p class="hbar-gl">Supervised</p>
+<div class="hbar-row" data-tip="{&quot;t&quot;: &quot;R*CNN (Gkioxari et al., 2015)&quot;, &quot;l&quot;: [[&quot;28.5&quot;, &quot;mAP on HICO&quot;], [&quot;&quot;, &quot;Supervised&quot;]]}"><span class="hbar-name">R*CNN<small>Gkioxari et al., 2015</small></span><span class="hbar-track"><span class="hbar-fill" style="width:38.00%"></span><span class="hbar-val">28.5</span></span></div>
+<div class="hbar-row" data-tip="{&quot;t&quot;: &quot;PaStaNet (Li et al., 2020)&quot;, &quot;l&quot;: [[&quot;46.3&quot;, &quot;mAP on HICO&quot;], [&quot;&quot;, &quot;Supervised&quot;]]}"><span class="hbar-name">PaStaNet<small>Li et al., 2020</small></span><span class="hbar-track"><span class="hbar-fill" style="width:61.73%"></span><span class="hbar-val">46.3</span></span></div>
+<div class="hbar-row" data-tip="{&quot;t&quot;: &quot;DEFR (Jin et al., 2022)&quot;, &quot;l&quot;: [[&quot;65.6&quot;, &quot;mAP on HICO&quot;], [&quot;&quot;, &quot;Supervised&quot;]]}"><span class="hbar-name">DEFR<small>Jin et al., 2022</small></span><span class="hbar-track"><span class="hbar-fill" style="width:87.47%"></span><span class="hbar-val">65.6</span></span></div>
+</div>
+<div class="hbar-group"><p class="hbar-gl">Partially zero-shot</p>
+<div class="hbar-row" data-tip="{&quot;t&quot;: &quot;VCL\u2020 (Hou et al., 2020)&quot;, &quot;l&quot;: [[&quot;26.7&quot;, &quot;mAP on HICO&quot;], [&quot;&quot;, &quot;Partially zero-shot&quot;]]}"><span class="hbar-name">VCL†<small>Hou et al., 2020</small></span><span class="hbar-track"><span class="hbar-fill" style="width:35.60%"></span><span class="hbar-val">26.7</span></span></div>
+<div class="hbar-row" data-tip="{&quot;t&quot;: &quot;RelViT (Ma et al., 2022)&quot;, &quot;l&quot;: [[&quot;42.0&quot;, &quot;mAP on HICO&quot;], [&quot;&quot;, &quot;Partially zero-shot&quot;]]}"><span class="hbar-name">RelViT<small>Ma et al., 2022</small></span><span class="hbar-track"><span class="hbar-fill" style="width:56.00%"></span><span class="hbar-val">42.0</span></span></div>
+</div>
+<div class="hbar-group"><p class="hbar-gl">Pure zero-shot, no HOI training data</p>
+<div class="hbar-row ours" data-tip="{&quot;t&quot;: &quot;Qwen2-VL 2B with Objects as Context (this paper)&quot;, &quot;l&quot;: [[&quot;53.50&quot;, &quot;mAP on HICO&quot;], [&quot;&quot;, &quot;Pure zero-shot, no HOI training data&quot;]]}"><span class="hbar-name">Qwen2-VL 2B with Objects as Context <span class="ex-ours">(ours)</span><small>this paper</small></span><span class="hbar-track"><span class="hbar-fill" style="width:71.33%"></span><span class="hbar-val">53.50</span></span></div>
+</div>
+        </div>
+        <figcaption>mAP on the HICO test set (Table 5 in the paper). Partially zero-shot methods hold out some interaction classes during training. † As reported by Ma et al. (2022).</figcaption>
+      </figure>
+
+      <h3>Which MLLM to use</h3>
+      <p>We benchmarked lightweight models from five families; Qwen2-VL and MiniCPM-V score highest, and MiniCPM-V 1 and Qwen2-VL 2B were carried into the remaining experiments. Two checks support scoring from the yes/no logits. Apart from InternVL2.5 and Phi-3.5-Vision (about 7% of answers), the top-ranked token is always a yes or no token, and the score seldom contradicts that token: 10.06% of cases for MiniCPM-V 1, under 3% for the rest.</p>
+      <div class="scroll">
+        <table class="data t3">
+          <thead><tr><th scope="col">Model</th><th scope="col" style="text-align:left">HICO, mAP</th><th scope="col">Top token not yes/no</th><th scope="col">Score contradicts top token</th></tr></thead>
+          <tbody>
+<tr><th scope="row">Qwen2-VL 7B</th><td class="ibc"><span class="ib-track" aria-hidden="true"><span class="ib" style="width:88.15%"></span></span>52.89</td><td>0%</td><td>0.48%</td></tr>
+<tr><th scope="row">Qwen2-VL 2B</th><td class="ibc"><span class="ib-track" aria-hidden="true"><span class="ib" style="width:85.65%"></span></span>51.39</td><td>0%</td><td>0.80%</td></tr>
+<tr><th scope="row">MiniCPM-V 1</th><td class="ibc"><span class="ib-track" aria-hidden="true"><span class="ib" style="width:80.33%"></span></span>48.20</td><td>0%</td><td>10.06%</td></tr>
+<tr><th scope="row">MiniCPM-V 2</th><td class="ibc"><span class="ib-track" aria-hidden="true"><span class="ib" style="width:79.13%"></span></span>47.48</td><td>0%</td><td>2.74%</td></tr>
+<tr><th scope="row">LLaVA-OV-0.5B (OV)</th><td class="ibc"><span class="ib-track" aria-hidden="true"><span class="ib" style="width:76.92%"></span></span>46.15</td><td>0%</td><td>1.25%</td></tr>
+<tr><th scope="row">LLaVA-OV-0.5B (SI)</th><td class="ibc"><span class="ib-track" aria-hidden="true"><span class="ib" style="width:74.35%"></span></span>44.61</td><td>0%</td><td>2.27%</td></tr>
+<tr><th scope="row">InternVL2.5-2B</th><td class="ibc"><span class="ib-track" aria-hidden="true"><span class="ib" style="width:72.47%"></span></span>43.48</td><td>7.45%</td><td>0.39%</td></tr>
+<tr><th scope="row">InternVL2.5-1B</th><td class="ibc"><span class="ib-track" aria-hidden="true"><span class="ib" style="width:69.68%"></span></span>41.81</td><td>7.44%</td><td>0.48%</td></tr>
+<tr><th scope="row">Phi-3.5-Vision</th><td class="ibc"><span class="ib-track" aria-hidden="true"><span class="ib" style="width:67.40%"></span></span>40.44</td><td>7.05%</td><td>0.00%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="tcap">Baseline prompt, no zero-shot strategy (Table 3 in the paper).</p>
+
+      <h3>Prompting strategies for recognition</h3>
+      <p>Objects as Context helps the models that accept several images, Qwen2-VL and LLaVA-OneVision. The two-stage strategies, which first generate a reasoning or a caption and then answer, fall below the baseline. Averaging over several prompt templates (Ensemble of Prompts) also helps, levelling off beyond three prompts, but combining it with Objects as Context gives 51.71 mAP on Qwen2-VL 2B, below either strategy alone.</p>
+      <div class="scroll">
+        <table class="data t4">
+          <thead><tr><th scope="col">Strategy</th><th scope="col">MiniCPM-V 1</th><th scope="col">Qwen2-VL 2B</th><th scope="col">LLaVA-OV 0.5B (OV)</th></tr></thead>
+          <tbody>
+<tr><th scope="row">No strategy (baseline)</th><td>48.20</td><td>51.39</td><td>46.15</td></tr>
+<tr><th scope="row">Multimodal Chain-of-Thought</th><td>39.45 <small>−8.75</small></td><td>30.94 <small>−20.45</small></td><td><span aria-label="not evaluated">–</span></td></tr>
+<tr><th scope="row">Caption as Context</th><td>44.81 <small>−3.39</small></td><td>49.43 <small>−1.96</small></td><td><span aria-label="not evaluated">–</span></td></tr>
+<tr><th scope="row">Objects as Context <span class="ex-ours">(ours)</span></th><td>44.54 <small>−3.66</small></td><td class="best">53.50 <small>+2.11</small></td><td>47.79 <small>+1.64</small></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="tcap">mAP on HICO, with the change from the baseline. Baselines from Table 3, strategies from Table 4; a dash means not evaluated.</p>
+      <figure class="fig narrow">
+        <a class="fig-link" href="figures/Figure_6.png"><img src="figures/Figure_6.png" data-fig="6" alt="Line plot of HICO mAP against the number of prompts in the ensemble, from 1 to 9, for Qwen2-VL 2B and MiniCPM-V 1."></a>
+        <figcaption>HICO mAP as Ensemble of Prompts averages more prompt templates, for Qwen2-VL 2B and MiniCPM-V 1 (Figure 6 in the paper).</figcaption>
+      </figure>
+
+      <h3>Detection on HICO-DET and V-COCO</h3>
+      <p>The best configuration, Qwen2-VL 2B with Blur the Background, reaches 23.69 mAP on HICO-DET, ahead of RLIPv2, the previous pure zero-shot result, and 32.3 / 34.9 AP<sub>role</sub> on V-COCO. Because nothing is trained on the benchmark, its long tail matters less: the model scores higher on rare classes than on non-rare ones (30.04 vs 21.79 mAP).</p>
+      <div class="scroll">
+        <table class="data">
+          <thead>
+            <tr><th rowspan="2" scope="col">Method</th><th colspan="3" scope="colgroup" class="span">HICO-DET, mAP</th><th colspan="2" scope="colgroup" class="span">V-COCO, AP<sub>role</sub></th></tr>
+            <tr><th scope="col">Full</th><th scope="col">Rare</th><th scope="col">Non-rare</th><th scope="col">Scenario 1</th><th scope="col">Scenario 2</th></tr>
+          </thead>
+          <tbody>
+<tr class="grp"><th colspan="6" scope="rowgroup">Fully supervised</th></tr>
+<tr><th scope="row">GEN-VLKT <small>Liao et al., 2022</small></th><td>34.95</td><td>31.18</td><td>36.08</td><td>63.6</td><td>65.9</td></tr>
+<tr><th scope="row">SICHOI <small>Luo et al., 2024</small></th><td>45.04</td><td>45.61</td><td>44.88</td><td>71.1</td><td>75.6</td></tr>
+<tr><th scope="row">Pose-Aware <small>Wu et al., 2024</small></th><td>46.01</td><td>46.74</td><td>45.80</td><td>63.0</td><td>68.7</td></tr>
+<tr class="grp"><th colspan="6" scope="rowgroup">Pre-trained object detector</th></tr>
+<tr><th scope="row">ConsNet <small>Liu et al., 2020</small></th><td>22.15</td><td>17.55</td><td>23.52</td><td><span aria-label="not reported">–</span></td><td><span aria-label="not reported">–</span></td></tr>
+<tr><th scope="row">STIP <small>Zhang et al., 2022</small></th><td>28.81</td><td>27.55</td><td>29.18</td><td><span aria-label="not reported">–</span></td><td><span aria-label="not reported">–</span></td></tr>
+<tr class="grp"><th colspan="6" scope="rowgroup">Partially zero-shot</th></tr>
+<tr><th scope="row">CLIP4HOI <small>Mao et al., 2023</small></th><td>32.11</td><td><span aria-label="not reported">–</span></td><td><span aria-label="not reported">–</span></td><td><span aria-label="not reported">–</span></td><td><span aria-label="not reported">–</span></td></tr>
+<tr><th scope="row">KI2HOI <small>Xue et al., 2024</small></th><td>34.56</td><td><span aria-label="not reported">–</span></td><td><span aria-label="not reported">–</span></td><td><span aria-label="not reported">–</span></td><td><span aria-label="not reported">–</span></td></tr>
+<tr class="grp"><th colspan="6" scope="rowgroup">Pure zero-shot</th></tr>
+<tr><th scope="row">RLIPv2 <small>Yuan et al., 2023</small></th><td>23.29</td><td>27.97</td><td>21.90</td><td><span aria-label="not reported">–</span></td><td><span aria-label="not reported">–</span></td></tr>
+<tr class="ours"><th scope="row">Qwen2-VL 2B with Blur the Background <span class="ex-ours">(ours)</span></th><td>23.69</td><td>30.04</td><td>21.79</td><td>32.3</td><td>34.9</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="tcap">Table 7 in the paper. Fully supervised methods are trained end to end on HOI annotations; methods with a pre-trained object detector train only the interaction head; partially zero-shot methods hold out 120 action–object pairs during training. A dash means not reported.</p>
+
+      <h3>Detection with ground-truth boxes</h3>
+      <p>Giving the model the ground-truth boxes instead of the detector's removes detection errors, so object specification can be judged on its own. Scores rise substantially, which shows that a large part of the gap comes from the detector, and only Objects as Context and Black Other Objects improve every model. The best configuration is Objects as Context with Qwen2-VL 2B, at 51.41 mAP; the explorer above shows every strategy with these boxes.</p>
+      <div class="fig-row">
+<figure><a class="fig-link" href="figures/Figure_9a.png"><img src="figures/Figure_9a.png" data-fig="9a" alt="Bar chart: for each prompting strategy, the number of HOI classes whose AP increases or decreases against the baseline." loading="lazy" decoding="async"></a><figcaption><b>(a)</b> HOI classes whose AP rises or falls against the baseline. Only Objects as Context, Black Other Objects and Crop improve a majority.</figcaption></figure>
+<figure><a class="fig-link" href="figures/Figure_9b.png"><img src="figures/Figure_9b.png" data-fig="9b" alt="Line chart: mAP of the baseline, Objects as Context and Black Other Objects against the number of detected objects of the target class." loading="lazy" decoding="async"></a><figcaption><b>(b)</b> mAP against the number of detected objects of the target class: the more same-class objects, the more the model gets confused.</figcaption></figure>
+<figure><a class="fig-link" href="figures/Figure_9c.png"><img src="figures/Figure_9c.png" data-fig="9c" alt="Bar chart: AP of the average strategy, the baseline, Black Other Objects and Objects as Context on Hop on horse, Jump boat, Exit boat and Open umbrella." loading="lazy" decoding="async"></a><figcaption><b>(c)</b> The hardest classes. Objects as Context helps Hop on horse and Jump boat, Black Other Objects helps Exit boat and Open umbrella, but scores stay very low.</figcaption></figure>
+      </div>
+      <p class="tcap">Qwen2-VL 2B on HICO-DET with ground-truth boxes (Figure 9 in the paper).</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="examples" aria-labelledby="h-examples">
+  <div class="sec-in">
+    <h2 class="side" id="h-examples">Qualitative examples</h2>
+    <div class="body">
+      <p>Qwen2-VL 2B on HICO-DET with ground-truth boxes. AP changes are measured against the baseline prompt.</p>
+      <div class="gallery">
+        <div class="tabs" role="tablist" aria-label="Qualitative examples">
+<button type="button" class="seg" role="tab" id="tab-10" aria-controls="panel-10" aria-selected="true">Solved only by our prompts</button>
+<button type="button" class="seg" role="tab" id="tab-7" aria-controls="panel-7" aria-selected="false" tabindex="-1">Largest gains</button>
+<button type="button" class="seg" role="tab" id="tab-8" aria-controls="panel-8" aria-selected="false" tabindex="-1">Largest losses</button>
+        </div>
+<div role="tabpanel" id="panel-10" aria-labelledby="tab-10"><p>Interactions that only the proposed prompts classify correctly; every other strategy misses them. The crops help when the person or object is small or partly hidden (a–d); masking helps when several people interact differently with the same kind of object (e, f).</p><div class="tiles"><figure class="tile"><a class="fig-link tile-img" href="figures/Figure_10a.png"><img src="figures/Figure_10a.png" data-fig="10a" alt="Example image for the interaction sit on plane" loading="lazy" decoding="async"></a><figcaption>(a) Sit on plane<span>Objects as Context</span></figcaption></figure><figure class="tile"><a class="fig-link tile-img" href="figures/Figure_10b.png"><img src="figures/Figure_10b.png" data-fig="10b" alt="Example image for the interaction direct bus" loading="lazy" decoding="async"></a><figcaption>(b) Direct bus<span>Objects as Context</span></figcaption></figure><figure class="tile"><a class="fig-link tile-img" href="figures/Figure_10c.png"><img src="figures/Figure_10c.png" data-fig="10c" alt="Example image for the interaction carry phone" loading="lazy" decoding="async"></a><figcaption>(c) Carry phone<span>Objects as Context</span></figcaption></figure><figure class="tile"><a class="fig-link tile-img" href="figures/Figure_10d.png"><img src="figures/Figure_10d.png" data-fig="10d" alt="Example image for the interaction read laptop" loading="lazy" decoding="async"></a><figcaption>(d) Read laptop<span>Objects as Context</span></figcaption></figure><figure class="tile"><div class="tile-img tile-pair"><a class="fig-link" href="figures/Figure_10e1.png"><img src="figures/Figure_10e1.png" data-fig="10e1" alt="Cyclists standing with their bicycles, original image" loading="lazy" decoding="async"></a><a class="fig-link" href="figures/Figure_10e2.png"><img src="figures/Figure_10e2.png" data-fig="10e2" alt="The same image with the other cyclists masked in black" loading="lazy" decoding="async"></a></div><figcaption>(e) Sit on bicycle<span>Black Other Objects: original and masked</span></figcaption></figure><figure class="tile"><div class="tile-img tile-pair"><a class="fig-link" href="figures/Figure_10f1.png"><img src="figures/Figure_10f1.png" data-fig="10f1" alt="People and elephants in a river, original image" loading="lazy" decoding="async"></a><a class="fig-link" href="figures/Figure_10f2.png"><img src="figures/Figure_10f2.png" data-fig="10f2" alt="The same image with the irrelevant overlapping objects masked in black" loading="lazy" decoding="async"></a></div><figcaption>(f) Ride elephant<span>Black Other Objects: original and masked</span></figcaption></figure></div><p class="tcap">Figure 10 in the paper.</p></div>
+<div role="tabpanel" id="panel-7" aria-labelledby="tab-7" hidden><p>The interactions that gain the most. Most are rare classes with five or fewer test images, where the object is small, in the background or partly out of frame.</p><div class="tiles"><figure class="tile"><a class="fig-link tile-img" href="figures/Figure_7a.png"><img src="figures/Figure_7a.png" data-fig="7a" alt="Example image for the interaction sign baseball bat" loading="lazy" decoding="async"></a><figcaption>(a) Sign baseball bat<span>+47.69 AP with Objects as Context; +28.83 AP with Black Other Objects</span></figcaption></figure><figure class="tile"><a class="fig-link tile-img" href="figures/Figure_7b.png"><img src="figures/Figure_7b.png" data-fig="7b" alt="Example image for the interaction wash sheep" loading="lazy" decoding="async"></a><figcaption>(b) Wash sheep<span>+29.44 AP with Objects as Context</span></figcaption></figure><figure class="tile"><a class="fig-link tile-img" href="figures/Figure_7c.png"><img src="figures/Figure_7c.png" data-fig="7c" alt="Example image for the interaction repair oven" loading="lazy" decoding="async"></a><figcaption>(c) Repair oven<span>+27.26 AP with Objects as Context</span></figcaption></figure><figure class="tile"><a class="fig-link tile-img" href="figures/Figure_7d.png"><img src="figures/Figure_7d.png" data-fig="7d" alt="Example image for the interaction inspect backpack" loading="lazy" decoding="async"></a><figcaption>(d) Inspect backpack<span>+34.43 AP with Black Other Objects</span></figcaption></figure><figure class="tile"><a class="fig-link tile-img" href="figures/Figure_7e.png"><img src="figures/Figure_7e.png" data-fig="7e" alt="Example image for the interaction eat cake" loading="lazy" decoding="async"></a><figcaption>(e) Eat cake<span>+28.75 AP with Black Other Objects</span></figcaption></figure></div><p class="tcap">Figure 7 in the paper.</p></div>
+<div role="tabpanel" id="panel-8" aria-labelledby="tab-8" hidden><p>The interactions that lose the most. Objects as Context struggles with no_interaction classes and when the crop leaves out an instrument the action needs, such as the bottle for filling a wine glass (a–c). Black Other Objects struggles when several people do the same thing, because masking removes those extra examples (d–f).</p><div class="tiles"><figure class="tile"><a class="fig-link tile-img" href="figures/Figure_8a.png"><img src="figures/Figure_8a.png" data-fig="8a" alt="Example image for the interaction no interaction with a spoon" loading="lazy" decoding="async"></a><figcaption>(a) No interaction with a spoon<span>−28.90 AP with Objects as Context</span></figcaption></figure><figure class="tile"><a class="fig-link tile-img" href="figures/Figure_8b.png"><img src="figures/Figure_8b.png" data-fig="8b" alt="Example image for the interaction no interaction with a carrot" loading="lazy" decoding="async"></a><figcaption>(b) No interaction with a carrot<span>−21.41 AP with Objects as Context</span></figcaption></figure><figure class="tile"><a class="fig-link tile-img" href="figures/Figure_8c.png"><img src="figures/Figure_8c.png" data-fig="8c" alt="Example image for the interaction fill wine glass" loading="lazy" decoding="async"></a><figcaption>(c) Fill wine glass<span>−17.62 AP with Objects as Context</span></figcaption></figure><figure class="tile"><a class="fig-link tile-img" href="figures/Figure_8d.png"><img src="figures/Figure_8d.png" data-fig="8d" alt="Example image for the interaction lie on surfboard" loading="lazy" decoding="async"></a><figcaption>(d) Lie on surfboard<span>−48.34 AP with Black Other Objects</span></figcaption></figure><figure class="tile"><a class="fig-link tile-img" href="figures/Figure_8e.png"><img src="figures/Figure_8e.png" data-fig="8e" alt="Example image for the interaction no interaction with a bicycle" loading="lazy" decoding="async"></a><figcaption>(e) No interaction with a bicycle<span>−36.23 AP with Black Other Objects</span></figcaption></figure><figure class="tile"><a class="fig-link tile-img" href="figures/Figure_8f.png"><img src="figures/Figure_8f.png" data-fig="8f" alt="Example image for the interaction buy pizza" loading="lazy" decoding="async"></a><figcaption>(f) Buy pizza<span>−35.97 AP with Black Other Objects</span></figcaption></figure></div><p class="tcap">Figure 8 in the paper.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="citation" aria-labelledby="h-cite">
+  <div class="sec-in">
+    <h2 class="side" id="h-cite">Citation</h2>
+    <div class="body">
+      <div class="bib">
+<pre><code id="bibtex">@article{rabasseda2026benchmarking,
+  title     = {Benchmarking Multimodal Large Language Models for Zero-Shot Human--Object Interaction},
+  author    = {Rabasseda, Oriol and Li, Zenjie and Nasrollahi, Kamal and Escalera, Sergio},
+  journal   = {Image and Vision Computing},
+  volume    = {176},
+  pages     = {106235},
+  year      = {2026},
+  publisher = {Elsevier},
+  doi       = {10.1016/j.imavis.2026.106235}
+}</code></pre>
+      </div>
+      <div class="bib-actions"><button type="button" class="tag" id="copy-bib">Copy BibTeX</button></div>
+      <p class="sr-only" id="copy-status" aria-live="polite"></p>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="foot-in">
+    <span></span>
+    <div>
+      <p><b>Acknowledgements.</b> This work has been partially supported by the Spanish project PID2025-170489NB-I00 and by ICREA under the ICREA Academia programme.</p>
+      <p>Figures and results are from the paper, published open access under a <a class="nw" href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a> license.</p>
+    </div>
+  </div>
+</footer>
+
+<div class="tip" id="tip" role="tooltip" hidden></div>
+
+<script>
+(() => {
+  const DATA = {"models":{"qwen":{"label":"Qwen2-VL 2B","det":{"baseline":[20.0,27.59,17.73,17.28,19.19],"oac":[20.56,27.5,18.48,18.03,19.95],"boxes":[19.41,24.86,17.78,6.7,7.14],"ellipses":[19.86,25.7,18.12,5.31,5.53],"blur":[23.69,30.04,21.79,32.27,34.93],"crop":[18.46,25.56,16.34,19.19,21.81],"black":[23.01,29.87,20.97,22.89,25.17],"gray":[19.65,24.75,18.13,11.05,11.79],"center":[12.84,14.74,12.27,4.95,6.03],"boundary":[15.76,20.4,14.37,18.07,20.6]},"gt":{"baseline":[49.2,53.51,47.92],"oac":[51.41,56.57,49.86],"boxes":[45.18,48.49,44.19],"ellipses":[45.55,47.0,45.12],"blur":[46.43,51.51,44.91],"crop":[48.83,53.86,47.34],"black":[50.01,55.14,48.48],"gray":[42.65,47.52,41.2],"center":[31.71,28.75,32.6],"boundary":[39.03,42.25,38.07]}},"minicpm":{"label":"MiniCPM-V 1","det":{"baseline":[20.78,26.63,19.03,19.95,21.98],"oac":[22.17,27.53,20.57,21.46,23.09],"boxes":[15.9,19.55,14.81,5.65,6.11],"ellipses":[17.7,22.55,16.25,5.94,6.24],"blur":[22.46,27.83,20.85,24.82,26.86],"crop":[20.96,26.49,19.31,23.7,26.16],"black":[22.43,28.6,20.59,26.16,28.56],"gray":[19.59,26.02,17.67,7.18,7.73],"center":[13.84,14.98,13.5,6.29,6.64],"boundary":[15.41,20.35,13.94,13.38,15.16]},"gt":{"baseline":[46.35,47.79,45.32],"oac":[48.41,50.85,47.68],"boxes":[39.31,42.06,38.49],"ellipses":[42.89,45.38,42.14],"blur":[45.93,47.94,45.33],"crop":[48.41,51.8,47.39],"black":[47.64,52.43,46.2],"gray":[40.58,46.19,38.91],"center":[36.8,31.57,38.37],"boundary":[41.5,42.25,41.27]}}},"names":{"baseline":"Baseline","blur":"Blur the Background","black":"Black Other Objects (ours)","crop":"Crop","gray":"Gray the Background","oac":"Objects as Context (ours)","boxes":"Overlay Bounding Boxes","ellipses":"Overlay Elliptic Markers","center":"Textual Center Coordinates","boundary":"Textual Boundary Coordinates"},"scale":18.0};
+  const MINUS = "\u2212";
+  const fmt = v => v.toFixed(2);
+  const signed = d => {
+    const r = Math.round(d * 100) / 100;
+    if (r > 0) return "+" + r.toFixed(2);
+    if (r < 0) return MINUS + Math.abs(r).toFixed(2);
+    return "\u00b10.00";
+  };
+
+  /* ---------- Figures: show the expected file name if an image is missing ---------- */
+  function markMissing(img) {
+    const box = document.createElement("span");
+    box.className = "ph-missing";
+    const inThumb = img.closest(".frame");
+    box.textContent = inThumb ? img.dataset.fig : img.getAttribute("src");
+    box.title = "Missing file: " + img.getAttribute("src");
+    const link = img.closest("a.fig-link");
+    if (link) {
+      link.removeAttribute("href");
+      link.style.cursor = "default";
+    }
+    img.replaceWith(box);
+  }
+  document.querySelectorAll("img[data-fig]").forEach(img => {
+    if (img.complete && img.naturalWidth === 0) markMissing(img);
+    else img.addEventListener("error", () => markMissing(img), { once: true });
+  });
+
+  /* ---------- Object specification explorer ---------- */
+  const rows = Array.from(document.querySelectorAll(".ex tr[data-key]"));
+  const modelButtons = Array.from(document.querySelectorAll(".seg[data-model]"));
+  const sourceButtons = Array.from(document.querySelectorAll(".seg[data-source]"));
+  const srcLabel = document.getElementById("src-label");
+  let model = "qwen", source = "det";
+
+  function hicoValues(m, s) { return s === "gt" ? DATA.models[m].gt : DATA.models[m].det; }
+
+  function render() {
+    const hico = hicoValues(model, source);
+    const vcoco = DATA.models[model].det;
+    rows.forEach(tr => {
+      const key = tr.dataset.key;
+      tr.querySelectorAll(".m").forEach(td => {
+        const ds = td.dataset.ds;
+        const v = ds === "hico" ? hico[key][0] : vcoco[key][3];
+        const b = ds === "hico" ? hico.baseline[0] : vcoco.baseline[3];
+        const d = Math.round((v - b) * 100) / 100;
+        td.querySelector(".m-val").textContent = fmt(v);
+        td.querySelector(".m-delta").textContent = key === "baseline" ? "reference" : signed(d);
+        const w = Math.min(Math.abs(d) / DATA.scale, 1) * 50;
+        td.querySelector(".m-pos").style.width = (key !== "baseline" && d > 0 ? w : 0).toFixed(2) + "%";
+        td.querySelector(".m-neg").style.width = (key !== "baseline" && d < 0 ? w : 0).toFixed(2) + "%";
+      });
+    });
+    srcLabel.textContent = source === "gt" ? "ground-truth boxes" : "detector boxes";
+    rows.forEach(tr => tr.querySelector('.m[data-ds="hico"]').dataset.label =
+      source === "gt" ? "HICO-DET mAP, ground-truth boxes" : "HICO-DET mAP, detector boxes");
+    modelButtons.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.model === model)));
+    sourceButtons.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.source === source)));
+  }
+  modelButtons.forEach(b => b.addEventListener("click", () => { model = b.dataset.model; render(); }));
+  sourceButtons.forEach(b => b.addEventListener("click", () => { source = b.dataset.source; render(); }));
+
+  /* ---------- Tooltip (hover and keyboard focus) ---------- */
+  const tip = document.getElementById("tip");
+  function fill(title, lines) {
+    tip.replaceChildren();
+    const t = document.createElement("div");
+    t.className = "tip-t";
+    t.textContent = title;
+    tip.append(t);
+    lines.forEach(([value, label]) => {
+      const r = document.createElement("div");
+      r.className = "tip-r";
+      const b = document.createElement("b");
+      b.textContent = value;
+      const s = document.createElement("span");
+      s.textContent = label;
+      r.append(b, s);
+      tip.append(r);
+    });
+  }
+  function place(x, y) {
+    tip.hidden = false;
+    const pad = 12, w = tip.offsetWidth, h = tip.offsetHeight;
+    let left = x + 16, top = y + 16;
+    if (left + w > innerWidth - pad) left = Math.max(pad, x - w - 16);
+    if (top + h > innerHeight - pad) top = Math.max(pad, y - h - 16);
+    tip.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+  }
+  function hide() { tip.hidden = true; }
+  let tipSource = null, tipEl = null;
+  function placeNear(el) {
+    const r = el.getBoundingClientRect();
+    place(Math.min(r.right - 40, innerWidth - 40), r.top + 8);
+  }
+  function rowContent(tr) {
+    const key = tr.dataset.key;
+    const isBase = key === "baseline";
+    const h = hicoValues(model, source), hv = h[key];
+    const vc = DATA.models[model].det, vv = vc[key];
+    const dd = (v, b) => isBase ? "" : ` (${signed(v - b)})`;
+    const boxes = source === "gt" ? "ground-truth boxes" : "detector boxes";
+    fill(`${DATA.names[key]}, ${DATA.models[model].label}`, [
+      [fmt(hv[0]), `HICO-DET full, ${boxes}${dd(hv[0], h.baseline[0])}`],
+      [fmt(hv[1]), "HICO-DET rare"],
+      [fmt(hv[2]), "HICO-DET non-rare"],
+      [fmt(vv[3]), `V-COCO scenario 1${dd(vv[3], vc.baseline[3])}`],
+      [fmt(vv[4]), "V-COCO scenario 2"],
+    ]);
+  }
+  function barContent(el) {
+    const d = JSON.parse(el.dataset.tip);
+    fill(d.t, d.l.filter(l => l[1]));
+  }
+  function wire(el, build) {
+    el.addEventListener("pointermove", e => {
+      if (e.pointerType === "touch") return;
+      build(el); tipSource = "pointer"; tipEl = el; place(e.clientX, e.clientY);
+    });
+    el.addEventListener("pointerleave", () => { if (tipSource === "pointer") hide(); });
+    el.addEventListener("focus", () => {
+      if (!el.matches(":focus-visible")) return;
+      build(el); tipSource = "focus"; tipEl = el; placeNear(el);
+    });
+    el.addEventListener("blur", () => { if (tipSource === "focus") hide(); });
+  }
+  rows.forEach(tr => wire(tr, rowContent));
+  document.querySelectorAll(".hbar-row[data-tip]").forEach(el => wire(el, barContent));
+  addEventListener("scroll", () => {
+    if (tip.hidden) return;
+    if (tipSource === "focus" && tipEl) placeNear(tipEl); else hide();
+  }, { passive: true });
+  addEventListener("keydown", e => { if (e.key === "Escape") hide(); });
+
+  /* ---------- Qualitative gallery tabs ---------- */
+  const tabs = Array.from(document.querySelectorAll('.tabs [role="tab"]'));
+  function selectTab(tab) {
+    tabs.forEach(t => {
+      const on = t === tab;
+      t.setAttribute("aria-selected", String(on));
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+    });
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener("click", () => selectTab(t));
+    t.addEventListener("keydown", e => {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      e.preventDefault();
+      const next = tabs[(i + (e.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length];
+      selectTab(next);
+      next.focus();
+    });
+  });
+
+  /* ---------- Copy BibTeX ---------- */
+  const btn = document.getElementById("copy-bib");
+  const code = document.getElementById("bibtex");
+  const status = document.getElementById("copy-status");
+  btn.addEventListener("click", async () => {
+    const text = code.textContent;
+    let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; } catch (err) {
+      const range = document.createRange();
+      range.selectNodeContents(code);
+      const sel = getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      try { ok = document.execCommand("copy"); } catch (e2) { ok = false; }
+      sel.removeAllRanges();
+    }
+    btn.textContent = ok ? "Copied" : "Select and copy";
+    status.textContent = ok ? "BibTeX copied to the clipboard." : "Copying failed. Select the BibTeX text and copy it.";
+    setTimeout(() => { btn.textContent = "Copy BibTeX"; }, 2000);
+  });
+})();
+</script>
+</body>
+</html>

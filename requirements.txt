@@ -1,10 +1,13 @@
-deepseek_vl2==1.0.0
-numpy==2.2.4
+--extra-index-url https://download.pytorch.org/whl/cu124
+accelerate
+einops
+numpy==2.1.1
 opencv_python==4.11.0.86
 Pillow==11.1.0
 pyinflect==0.5.1
 scikit_learn==1.6.1
 scipy==1.15.2
+timm
 torch==2.5.1+cu124
 torchvision==0.20.1+cu124
 tqdm==4.67.1

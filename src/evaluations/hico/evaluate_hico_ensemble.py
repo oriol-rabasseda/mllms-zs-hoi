@@ -13,7 +13,6 @@ from models.llava_onevision_model import LLaVAOneVisionModel
 from models.phi_model import PhiVisionModel
 from models.internvl2 import InternVL2Model
 from models.ovis2_model import Ovis2Model
-from models.deepseekvl2 import DeepseekVL2Model
 from models.base_model import BaseModel
 
 def main(model_name, img_dir, qa_filepath, output_filepath) -> None:
